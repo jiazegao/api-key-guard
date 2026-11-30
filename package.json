@@ -1,0 +1,328 @@
+{
+  "name": "api-key-guard",
+  "displayName": "API Key Guard",
+  "description": "Warns you the moment you type or paste an API key somewhere it can leak: files tracked by git, commit messages, public env vars, Dockerfiles, CI configs, the terminal and more.",
+  "version": "0.1.0",
+  "publisher": "apikeyguard",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jiazegao/api-key-guard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jiazegao/api-key-guard/issues"
+  },
+  "homepage": "https://github.com/jiazegao/api-key-guard#readme",
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#0b2a5b",
+    "theme": "dark"
+  },
+  "private": true,
+  "engines": {
+    "vscode": "^1.93.0"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "secrets",
+    "api key",
+    "security",
+    "leak",
+    "gitignore",
+    "dotenv",
+    "credentials"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In Restricted Mode, API Key Guard still scans what you type and paste, but it does not run git, so files are judged by name and location only.",
+      "restrictedConfigurations": [
+        "apiKeyGuard.enabled",
+        "apiKeyGuard.scanTyping",
+        "apiKeyGuard.scanPastes",
+        "apiKeyGuard.scanTerminal",
+        "apiKeyGuard.minimumConfidence",
+        "apiKeyGuard.notifyLevel",
+        "apiKeyGuard.showDiagnostics",
+        "apiKeyGuard.safeLocations",
+        "apiKeyGuard.allowlist",
+        "apiKeyGuard.disabledRules",
+        "apiKeyGuard.customPatterns"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Files in virtual workspaces (for example GitHub Repositories) are treated as hosted repository files; git status checks need a local file system."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "apiKeyGuard.toggle",
+        "title": "Toggle Protection",
+        "category": "API Key Guard"
+      },
+      {
+        "command": "apiKeyGuard.scanActiveFile",
+        "title": "Scan Current File for API Keys",
+        "category": "API Key Guard"
+      },
+      {
+        "command": "apiKeyGuard.resetIgnored",
+        "title": "Reset Ignored Files and Secrets",
+        "category": "API Key Guard"
+      },
+      {
+        "command": "apiKeyGuard.showLog",
+        "title": "Show Log",
+        "category": "API Key Guard"
+      },
+      {
+        "command": "apiKeyGuard.moveToEnv",
+        "title": "Move Secret to .env",
+        "category": "API Key Guard"
+      },
+      {
+        "command": "apiKeyGuard.removeSecret",
+        "title": "Remove Secret",
+        "category": "API Key Guard"
+      },
+      {
+        "command": "apiKeyGuard.ignoreSecret",
+        "title": "Not a Secret (Ignore This Value)",
+        "category": "API Key Guard"
+      },
+      {
+        "command": "apiKeyGuard.ignoreFile",
+        "title": "Ignore This File",
+        "category": "API Key Guard"
+      },
+      {
+        "command": "apiKeyGuard.addToGitignore",
+        "title": "Add File to .gitignore",
+        "category": "API Key Guard"
+      },
+      {
+        "command": "apiKeyGuard.untrackFile",
+        "title": "Stop Tracking File and Ignore It",
+        "category": "API Key Guard"
+      },
+      {
+        "command": "apiKeyGuard.showDetails",
+        "title": "Why Is This Unsafe?",
+        "category": "API Key Guard"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "apiKeyGuard.moveToEnv",
+          "when": "false"
+        },
+        {
+          "command": "apiKeyGuard.removeSecret",
+          "when": "false"
+        },
+        {
+          "command": "apiKeyGuard.ignoreSecret",
+          "when": "false"
+        },
+        {
+          "command": "apiKeyGuard.ignoreFile",
+          "when": "false"
+        },
+        {
+          "command": "apiKeyGuard.addToGitignore",
+          "when": "false"
+        },
+        {
+          "command": "apiKeyGuard.untrackFile",
+          "when": "false"
+        },
+        {
+          "command": "apiKeyGuard.showDetails",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "API Key Guard",
+      "properties": {
+        "apiKeyGuard.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Watch typing, pastes and terminal commands for API keys."
+        },
+        "apiKeyGuard.scanTyping": {
+          "type": "boolean",
+          "default": true,
+          "description": "Scan text you type (checked once you pause typing)."
+        },
+        "apiKeyGuard.scanPastes": {
+          "type": "boolean",
+          "default": true,
+          "description": "Scan pasted or inserted text immediately."
+        },
+        "apiKeyGuard.scanTerminal": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Scan commands run in the integrated terminal (requires [shell integration](https://code.visualstudio.com/docs/terminal/shell-integration)). Keys typed into a terminal end up in your shell history."
+        },
+        "apiKeyGuard.typingDelay": {
+          "type": "number",
+          "default": 800,
+          "minimum": 100,
+          "maximum": 10000,
+          "description": "Milliseconds to wait after you stop typing before scanning what you typed."
+        },
+        "apiKeyGuard.minimumConfidence": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "enumDescriptions": [
+            "Only provider-specific formats (e.g. ghp_\u2026, sk-proj-\u2026, AKIA\u2026).",
+            "Also secret-looking values assigned to names like apiKey/token/secret, bearer tokens, JWTs and credentials in URLs.",
+            "Also any random-looking standalone token you paste (noisier)."
+          ],
+          "default": "medium",
+          "description": "How sure the detector must be before reporting a value."
+        },
+        "apiKeyGuard.notifyLevel": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "high",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Pop up for every unsafe location.",
+            "Pop up only for high-risk locations (e.g. files tracked by git, commit messages, public env vars).",
+            "Never pop up; only underline the key in the editor."
+          ],
+          "default": "medium",
+          "description": "Which location risks trigger a notification."
+        },
+        "apiKeyGuard.notificationStyle": {
+          "type": "string",
+          "enum": [
+            "toast",
+            "modal"
+          ],
+          "default": "toast",
+          "description": "Show warnings as a regular notification or as a modal dialog that must be dismissed."
+        },
+        "apiKeyGuard.showDiagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Underline keys found in unsafe locations and list them in the Problems panel, with Quick Fixes."
+        },
+        "apiKeyGuard.safeLocations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Glob patterns for files where keys are fine (e.g. `**/test/fixtures/**`). Patterns without a `/` match file names anywhere (e.g. `*.secret.json`); other patterns are relative to the workspace folder unless they start with `**/` or `/`."
+        },
+        "apiKeyGuard.unsafeLocations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Glob patterns for files that must never contain keys, even if git ignores them (e.g. `**/dist/**`). Same pattern rules as `#apiKeyGuard.safeLocations#`."
+        },
+        "apiKeyGuard.allowlist": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Regular expressions; detected values that match any of them are ignored (e.g. `^sk_test_` to ignore Stripe test keys)."
+        },
+        "apiKeyGuard.disabledRules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "IDs of detection rules to turn off (e.g. `jwt`, `generic-assignment`). Rule IDs appear in the Problems panel."
+        },
+        "apiKeyGuard.customPatterns": {
+          "type": "array",
+          "default": [],
+          "markdownDescription": "Extra key formats to detect. Each entry: `{ \"name\": \"Acme token\", \"pattern\": \"acme_[A-Za-z0-9]{32}\", \"confidence\": \"high\", \"envVar\": \"ACME_TOKEN\" }`. If the pattern has a capture group, the first group is treated as the secret.",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "pattern"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Human-readable name, e.g. \"Acme API token\"."
+              },
+              "pattern": {
+                "type": "string",
+                "description": "JavaScript regular expression source."
+              },
+              "flags": {
+                "type": "string",
+                "description": "Regular expression flags, e.g. \"i\"."
+              },
+              "confidence": {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "default": "high"
+              },
+              "envVar": {
+                "type": "string",
+                "description": "Environment variable name to use when moving the key to .env."
+              }
+            }
+          }
+        },
+        "apiKeyGuard.warnInUntitled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also warn about keys in unsaved, untitled editors."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "test:unit": "npm run compile && mocha \"out/test/unit/**/*.test.js\"",
+    "test:integration": "npm run compile && node ./out/test/integration/runTests.js",
+    "test": "npm run test:unit && npm run test:integration",
+    "package": "vsce package --skip-license",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^20.19.0",
+    "@types/vscode": "1.93.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "mocha": "^11.8.0",
+    "typescript": "^5.9.3"
+  }
+}
